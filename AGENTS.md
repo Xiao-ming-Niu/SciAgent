@@ -80,7 +80,7 @@ evaluation -> runtime / rag / models (interfaces only)
 - 本地 conda 环境：`ai-app`（Python 3.11.15）。
 - 解释器：`E:/Miniforge3/envs/ai-app/python.exe`。shell 默认 `python` 不是该环境。
 - 依赖：`pyproject.toml` 唯一来源，pip 安装。
-- PyTorch：GPU 版，`cu126` 索引，显存 4 GB。
+- PyTorch：CPU 版；v1 不依赖 GPU，GPU 仅后续按需启用。
 
 ## Agent Safety
 

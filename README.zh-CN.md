@@ -41,6 +41,15 @@ python scripts/check_env.py
 python -m pytest -q
 ```
 
+可选：S3 起使用的 CPU 版 PyTorch。
+
+```bash
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e ".[embeddings]"
+```
+
+v1 不依赖 GPU；后续需要时再切换到对应 CUDA 索引。
+
 ## 许可证
 
 MIT，见 `LICENSE`。

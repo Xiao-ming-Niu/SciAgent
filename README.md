@@ -61,12 +61,15 @@ python scripts/check_env.py
 python -m pytest -q
 ```
 
-Optional GPU PyTorch (CUDA 12.6 wheels):
+PyTorch for embeddings is optional and installed as the CPU build in v1:
 
 ```bash
-python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[embeddings]"
 ```
+
+A GPU build is not required. If later experiments need it, install from the
+matching CUDA index (for example, `cu126`) instead of the CPU index.
 
 DeepSeek API configuration:
 

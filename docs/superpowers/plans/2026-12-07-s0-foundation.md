@@ -2,18 +2,18 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 建立一个可安装、可测试、可在 Windows/Linux CI 上通过的 Python 项目骨架，并完成 GPU PyTorch 环境验证，为 S1 MiniAgent 提供干净的起点。
+**Goal:** 建立一个可安装、可测试、可在 Windows/Linux CI 上通过的 Python 项目骨架，并完成 CPU PyTorch 环境验证，为 S1 MiniAgent 提供干净的起点。
 
 **Architecture:** 采用 `src/` 布局的模块化单包 `sciagent`，hatchling 构建，`pyproject.toml` 作为唯一依赖来源。S0 只包含配置、诊断脚本、文档骨架和 CI，不实现任何 Agent 逻辑。所有本地命令显式使用 `ai-app` 环境的解释器。
 
-**Tech Stack:** Python 3.11、hatchling、pydantic-settings、pytest、ruff、GitHub Actions、PyTorch cu126。
+**Tech Stack:** Python 3.11、hatchling、pydantic-settings、pytest、ruff、GitHub Actions、PyTorch CPU。
 
 ## Global Constraints
 
 - 平台：Windows 11 原生环境，不使用 WSL2；CI 同时覆盖 `ubuntu-latest` 与 `windows-latest`。
 - 本地解释器：`E:/Miniforge3/envs/ai-app/python.exe`（Python 3.11.15）。shell 默认 `python` 不是该环境，禁止直接使用。
 - 依赖来源：只有 `pyproject.toml`；不新增 `requirements.txt`。
-- PyTorch：GPU 版，索引 `https://download.pytorch.org/whl/cu126`；本机显存 4 GB。
+- PyTorch：CPU 版，索引 `https://download.pytorch.org/whl/cpu`；v1 不依赖 GPU。
 - 禁止提交：真实 API Key、PDF 全文、`data/artifacts/`、个人学习指南 `SciAgent_2.0_Python_Agent_Learning_Guide.md`。
 - 语言：README、代码注释、docstring、`docs/architecture.md` 用英文；`docs/learning/`、`docs/progress.md` 用中文。
 - 代码风格：ruff，line-length 100，target py311。
@@ -501,12 +501,15 @@ python scripts/check_env.py
 python -m pytest -q
 ```
 
-Optional GPU PyTorch (CUDA 12.6 wheels):
+PyTorch for embeddings is optional and installed as the CPU build in v1:
 
 ```bash
-python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e ".[embeddings]"
 ```
+
+A GPU build is not required. If later experiments need it, install from the
+matching CUDA index (for example, `cu126`) instead of the CPU index.
 
 DeepSeek API configuration:
 
@@ -811,7 +814,7 @@ evaluation -> runtime / rag / models (interfaces only)
 - 本地 conda 环境：`ai-app`（Python 3.11.15）。
 - 解释器：`E:/Miniforge3/envs/ai-app/python.exe`。shell 默认 `python` 不是该环境。
 - 依赖：`pyproject.toml` 唯一来源，pip 安装。
-- PyTorch：GPU 版，`cu126` 索引，显存 4 GB。
+- PyTorch：CPU 版；v1 不依赖 GPU，GPU 仅后续按需启用。
 
 ## Agent Safety
 
@@ -879,7 +882,7 @@ Read `AGENTS.md` first. It is the project contract.
 - Interpreter: `E:/Miniforge3/envs/ai-app/python.exe`.
 - The shell default `python` is a different installation; do not use it.
 - Install: `python -m pip install -e ".[dev]"`.
-- GPU PyTorch: installed separately from the cu126 index.
+- PyTorch: CPU build; GPU is optional and not required for v1.
 - Quality gates: `python -m ruff check .`, `python -m ruff format --check .`, `python -m pytest -q`.
 
 ## Working agreement
@@ -977,7 +980,7 @@ git commit -m "ci: add windows and linux lint and test workflow"
 
 ---
 
-### Task 6: GPU PyTorch 环境安装与验证
+### Task 6: PyTorch 环境安装与验证（CPU）
 
 **Files:**
 - Create: `data/artifacts/env-freeze-before.txt`（gitignore）
@@ -986,7 +989,9 @@ git commit -m "ci: add windows and linux lint and test workflow"
 
 **Interfaces:**
 - Consumes: `scripts/check_env.py`。
-- Produces: 可用的 GPU PyTorch 环境与验证记录。
+- Produces: 可用的 CPU PyTorch 环境与验证记录。
+
+**Decision:** v1 只做小规模 embedding，不做 LoRA/FNO 训练，因此默认安装 CPU 版 PyTorch。GPU 版仅在后续需要时安装。
 
 - [ ] **Step 1: 记录安装前快照**
 
@@ -1000,25 +1005,25 @@ mkdir -p data/artifacts
 
 Expected: 文件生成，包含安装前的包版本。
 
-- [ ] **Step 2: 安装 GPU 版 PyTorch**
+- [ ] **Step 2: 安装 CPU 版 PyTorch**
 
-Run（下载约 2–3 GB，可能需要 10–30 分钟；使用后台执行）：
+Run（下载约 200 MB）：
 
 ```bash
-"E:/Miniforge3/envs/ai-app/python.exe" -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+"E:/Miniforge3/envs/ai-app/python.exe" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
-Expected: 安装 `torch 2.x.y+cu126` 及 `nvidia-*` 依赖，退出码 0。
+Expected: 安装 `torch 2.x.y+cpu` 及 `sympy`、`networkx` 等纯 Python 依赖，退出码 0。
 
-- [ ] **Step 3: 验证 CUDA**
+- [ ] **Step 3: 验证 CPU 构建**
 
 Run:
 
 ```bash
-"E:/Miniforge3/envs/ai-app/python.exe" -c "import torch; print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'no cuda')"
+"E:/Miniforge3/envs/ai-app/python.exe" -c "import torch; print(torch.__version__); print(torch.cuda.is_available())"
 ```
 
-Expected: 版本号含 `+cu126`；`True`；`NVIDIA GeForce RTX 3050 ...`。
+Expected: 版本号含 `+cpu`；`False`。
 
 - [ ] **Step 4: 运行诊断与质量门禁**
 
@@ -1030,7 +1035,7 @@ Run:
 "E:/Miniforge3/envs/ai-app/python.exe" -m pytest -q
 ```
 
-Expected: `check_env.py` 显示 `torch 2.x.y+cu126`、`cuda_available True`、`cuda_vram_gib` 约 4；ruff 通过；pytest `3 passed`。
+Expected: `check_env.py` 显示 `torch 2.x.y+cpu`、`cuda_available False`，不出现 `cuda_device`；ruff 通过；pytest `3 passed`。
 
 - [ ] **Step 5: 记录安装后快照**
 
@@ -1040,7 +1045,7 @@ Run:
 "E:/Miniforge3/envs/ai-app/python.exe" -m pip freeze > data/artifacts/env-freeze-after.txt
 ```
 
-Expected: 文件生成，包含 torch 与 nvidia 依赖。
+Expected: 文件生成，包含 `torch==2.x.y+cpu`，不包含 `nvidia-*`。
 
 - [ ] **Step 6: 更新进度并提交**
 
@@ -1056,9 +1061,8 @@ Expected: 文件生成，包含 torch 与 nvidia 依赖。
 ## S0 验证记录
 
 - Python：3.11.15（`ai-app`）
-- PyTorch：填写实际输出的版本号（含 `+cu126`）
-- CUDA 可用：填写实际输出
-- GPU：填写实际设备名
+- PyTorch：2.15.0+cpu
+- CUDA 可用：False（v1 使用 CPU）
 - `ruff check`：通过
 - `pytest`：3 passed
 - CI：尚未推送远端，推送后验证
@@ -1124,12 +1128,12 @@ Expected: `git status` 为空（个人学习指南被忽略）；日志包含 S0
 - README 骨架（英文 + 中文）→ Task 3。
 - `AGENTS.md` 合并与 `CLAUDE.md` → Task 4。
 - `scripts/check_env.py` → Task 2。
-- GPU torch 安装与验证 → Task 6。
+- CPU PyTorch 安装与验证 → Task 6。
 - 公开仓库规范、进度记录 → Task 3、Task 6。
 - 分支命名 → Task 7。
 
-**Placeholder scan:** 唯一需要执行时填写的是 Task 6 中 torch/CUDA/GPU 的实际输出，这属于运行结果，不是计划占位符。
+**Placeholder scan:** 唯一需要执行时填写的是 Task 6 中 torch 的实际输出版本，这属于运行结果，不是计划占位符。
 
 **Type consistency:** `Settings` 字段、`collect_environment()` 返回类型、`__version__` 在任务间一致。
 
-**Known risk:** `pip install -e ".[dev]"` 可能因 hatchling 版本解析失败；若失败，先 `python -m pip install --upgrade pip hatchling` 再重试。GPU torch 下载可能超时；失败时保留 `env-freeze-before.txt` 并重试，不要重复安装其他包。
+**Known risk:** `pip install -e ".[dev]"` 可能因 hatchling 版本解析失败；若失败，先 `python -m pip install --upgrade pip hatchling` 再重试。torch 下载可能超时；失败时保留 `env-freeze-before.txt` 并重试，不要重复安装其他包。

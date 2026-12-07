@@ -40,9 +40,9 @@ SciAgent 是一个面向科研文献检索、证据管理、Agent 任务规划�
 | 开发工具 | Claude Code（当前模型后端为 DeepSeek）+ VS Code |
 | 环境管理 | 复用现有 conda 环境 `ai-app`（Python 3.11.15）；README 面向他人提供通用环境创建命令 |
 | 依赖管理 | `pyproject.toml` 为唯一依赖来源，pip 安装进同一环境 |
-| PyTorch | GPU 版，`cu126` 源；本机驱动 576.83（CUDA 12.9），显存 4 GB |
+| PyTorch | CPU 版（PyTorch CPU 索引）；v1 不依赖 GPU，GPU 仅在后续 LoRA/FNO 等需要时启用 |
 | LLM | DeepSeek API（OpenAI 兼容接口，支持 tool calling），保留 `ModelProvider` 抽象 |
-| Embedding | 本地 `sentence-transformers`，GPU 推理，batch 需适配 4 GB 显存 |
+| Embedding | 本地 `sentence-transformers`，CPU 推理；v1 语料规模较小，不依赖 GPU |
 | 数据存储 | 初期 SQLite + NumPy 向量检索；PostgreSQL/pgvector 作为可选升级 |
 | 周期 | 不设日历周期，按能力门禁推进；总工作量估计约 140 小时 |
 | 公开性 | 最终发布为公开 GitHub 仓库，MIT 许可证 |
@@ -121,7 +121,7 @@ POST /tasks
 |---|---|---|
 | ADR-001 | conda 只负责解释器与环境隔离，pip + `pyproject.toml` 负责依赖 | 单一依赖来源；CI 与本地行为一致；公开仓库易复现 |
 | ADR-002 | 复用现有 `ai-app` 环境 | 已有 FastAPI/Pydantic/openai/pytest；避免重复安装；内存开销为零 |
-| ADR-003 | PyTorch 使用 GPU 版（cu126） | 用户明确要求；embedding 与后续实验可加速；4 GB 显存需控制 batch |
+| ADR-003 | PyTorch 默认使用 CPU 版 | v1 只做小规模 embedding，无训练；CPU 足够，GPU 仅后续按需启用；减少磁盘占用与依赖冲突面 |
 | ADR-004 | 原生编排与 LangGraph 编排共用 `Orchestrator` 接口 | 使 S5 的对比是真实实验，而非两套不可比代码 |
 | ADR-005 | 证据使用稳定 ID，并做引用存在性与支持度校验 | 「引用 ID 存在」不等于「结论正确」，需要显式验证 |
 | ADR-006 | 评测从 S4 起同步建设，而非最后补 | 防止只有演示没有指标；指标定义驱动接口设计 |
@@ -165,7 +165,7 @@ POST /tasks
 | 集成测试 | 假检索器 + SQLite + 编排链路 | 否 |
 | 科学计算测试 | 解析解对比、收敛阶、稳定性边界 | 否 |
 | 真实 API 测试 | 标记 `@pytest.mark.live`，默认跳过 | 是 |
-| CI | `windows-latest` + `ubuntu-latest`，Python 3.11，ruff + pytest | 不装 GPU torch |
+| CI | `windows-latest` + `ubuntu-latest`，Python 3.11，ruff + pytest | 不安装 torch |
 
 确定性哈希 embedding 用于测试，避免 CI 下载模型；生产 embedding 通过可选 extra 安装。
 
@@ -175,7 +175,7 @@ POST /tasks
 
 ### S0 工程基线（Claude Code 执行）
 
-- 交付物：仓库骨架、`pyproject.toml`、ruff/pytest 配置、CI、`.gitignore`、`.gitattributes`、`.env.example`、LICENSE、README 骨架、`AGENTS.md`（合并现有 `AGENT.md`）、`scripts/check_env.py`、GPU torch 安装说明。Claude Code 负责在 `ai-app` 中安装 GPU torch 与项目依赖，并在安装前后记录 `pip freeze` 快照。
+- 交付物：仓库骨架、`pyproject.toml`、ruff/pytest 配置、CI、`.gitignore`、`.gitattributes`、`.env.example`、LICENSE、README 骨架、`AGENTS.md`（合并现有 `AGENT.md`）、`scripts/check_env.py`、PyTorch CPU 安装说明。Claude Code 负责在 `ai-app` 中安装 CPU torch 与项目依赖，并在安装前后记录 `pip freeze` 快照。
 - 学习者任务：验证环境（运行 `check_env.py`、`pytest`、`ruff`），读懂配置，完成 S0 门禁。
 - 门禁：解释 `[project]` 与 `[optional-dependencies]`；自己加一个 dev 依赖并重装成功；读懂一次 CI 失败日志。
 
@@ -284,7 +284,7 @@ SciAgent/
 |---|---|---|
 | core | `httpx`、`pydantic`、`pydantic-settings` | S1 |
 | backend | `fastapi`、`uvicorn`、`sqlalchemy`、`aiosqlite` | S2 |
-| embeddings（extra） | `sentence-transformers`、`torch`（GPU cu126） | S3 |
+| embeddings（extra） | `sentence-transformers`、`torch`（CPU） | S3 |
 | retrieval | `rank-bm25` | S4 |
 | workflow | `langgraph`、`langgraph-checkpoint-sqlite` | S5 |
 | science | `scipy`、`matplotlib` | S6 |
@@ -320,7 +320,7 @@ CI 只安装 `.[dev]`，不下载模型、不使用 GPU。
 | 风险 | 影响 | 缓解 |
 |---|---|---|
 | 复用 `ai-app` 导致依赖冲突 | 其他项目被破坏 | 安装前 `pip freeze` 备份；固定版本；如冲突则新建专用环境 |
-| 4 GB 显存不足 | embedding/LoRA OOM | embedding 用小模型与 batch=8/16；LoRA 仅 0.5B–1.5B + 4-bit，且不属于 v1 |
+| 后续 GPU/LoRA 显存不足 | 训练或大规模 embedding OOM | v1 使用 CPU；后续 LoRA 仅 0.5B–1.5B + 4-bit，且不属于 v1 |
 | DeepSeek tool calling 行为变化 | Agent 循环不稳定 | `ModelProvider` 抽象 + Mock 回归测试；锁定 API 版本行为并在 S1 验证 |
 | LangGraph API 迭代 | S5 返工 | S5 开始前锁定版本；只使用稳定 API；原生实现保底 |
 | 50 条数据集质量不足 | 评测无说服力 | 人工审核每条任务与标准答案；先小后大 |
@@ -331,10 +331,10 @@ CI 只安装 `.[dev]`，不下载模型、不使用 GPU。
 ## 16. 假设与待验证
 
 - DeepSeek API 的 tool calling 消息格式与模型名以 S1 开始时官方文档为准。
-- `ai-app` 中安装 GPU torch 后，现有包仍可用；S0 安装后运行一次原有项目的最小验证。
+- `ai-app` 中安装 CPU torch 后，现有包仍可用；S0 安装后运行一次原有项目的最小验证。
 - LangGraph 与 `langgraph-checkpoint-sqlite` 的版本在 S5 开始时锁定。
 - 评测数据集规模 50 条为初始目标，可按实际质量调整。
-- Embedding 模型在 S3 选定，受 4 GB 显存约束，候选为 BGE-small/base 级别；最终模型与版本记录在实验配置中。
+- Embedding 模型在 S3 选定，默认 CPU 推理，候选为 BGE-small/base 级别；最终模型与版本记录在实验配置中。
 - 公开仓库的英文文档在 S8 统一校对。
 
 ## 17. v1.0.0 完成定义
