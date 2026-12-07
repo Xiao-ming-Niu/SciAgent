@@ -1,0 +1,28 @@
+# Environment
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data and generated artifacts
+data/corpus/*.pdf
+data/artifacts/
+models/
+*.gguf
+*.safetensors
+
+# Local and private material
+SciAgent_2.0_Python_Agent_Learning_Guide.md
+.local/
