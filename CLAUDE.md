@@ -8,7 +8,7 @@ Read `AGENTS.md` first. It is the project contract.
 - Interpreter: `E:/Miniforge3/envs/ai-app/python.exe`.
 - The shell default `python` is a different installation; do not use it.
 - Install: `python -m pip install -e ".[dev]"`.
-- GPU PyTorch: installed separately from the cu126 index.
+- PyTorch: CPU build; GPU is optional and not required for v1.
 - Quality gates: `python -m ruff check .`, `python -m ruff format --check .`, `python -m pytest -q`.
 
 ## Working agreement
