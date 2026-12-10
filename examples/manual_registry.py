@@ -1,11 +1,3 @@
-"""A hand-written tool registry, for learning only.
-
-Run: python examples/manual_registry.py
-
-Everything here is hard-coded on purpose. C1 replaces the two manual parts
-(SPECS and the validation checks) with generated code.
-"""
-
 from __future__ import annotations
 
 import json
@@ -18,7 +10,12 @@ def add(a: int, b: int) -> int:
     return a + b
 
 
-TOOLS: dict[str, Callable[..., Any]] = {"add": add}
+def multiply(a: int, b: int) -> int:
+    """Multiply two integers."""
+    return a * b
+
+
+TOOLS: dict[str, Callable[..., Any]] = {"add": add, "multiply": multiply}
 
 PARAMETERS: dict[str, dict[str, Any]] = {
     "add": {
@@ -28,7 +25,15 @@ PARAMETERS: dict[str, dict[str, Any]] = {
             "b": {"type": "integer"},
         },
         "required": ["a", "b"],
-    }
+    },
+    "multiply": {
+        "type": "object",
+        "properties": {
+            "a": {"type": "integer"},
+            "b": {"type": "integer"},
+        },
+        "required": ["a", "b"],
+    },
 }
 
 SPECS = [
@@ -81,6 +86,10 @@ def main() -> None:
     print(execute("add", {"a": 2, "b": 3, "c": 4}))
     print(execute("add", {"a": "two", "b": 3}))
     print(execute("missing", {}))
+
+    print(execute("multiply", {"a": 2, "b": 3}))
+    print(execute("multiply", {"a": 2}))
+    print(execute("multiply", {"a": 2, "b": "x"}))
 
 
 if __name__ == "__main__":

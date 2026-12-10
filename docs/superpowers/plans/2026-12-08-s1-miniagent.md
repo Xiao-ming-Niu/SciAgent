@@ -14,6 +14,19 @@
 **做**：`runtime/types.py` 补全、`runtime/registry.py`、`runtime/provider.py`、`runtime/agent.py`、对应测试、一个 CLI demo。
 **不做**：FastAPI、RAG、流式输出、重试装饰器、多 provider 路由、真实 API 的测试。理由：S2 起才需要。
 
+## 1.5 参考切片（只读这些，总预算 ≤2.5 h）
+
+| 要回答的问题 | 读什么 | 不许读 |
+|---|---|---|
+| 工具参数校验失败时，抛异常还是回填给模型？ | smolagents `src/smolagents/tools.py` 里 Tool 的定义与参数校验那段 | models.py、memory.py、managed agent |
+| 一次 step 里，消息如何追加、工具结果如何序列化？ | 同库 `agents.py` 里 step 的执行体（一两百行） | 整个 run、streaming、多 agent 编排 |
+
+规则：先写清你要回答的那一个问题，只找这个答案，找到立刻退出。你已读过 MultiStepAgent，这部分的额度用掉了大半，剩下的两次查证控制在 40 分钟内。
+
+收尾产出：一张三行的表——smolagents 有 / 我没有 / 为什么。这张表进 `docs/learning/s1.md`，也进简历素材。
+
+时间账：读 2.5 h、写 8 h、对照与口述 1.5 h。读超预算就停手。
+
 ## 2 行为契约
 
 ### 2.1 ToolRegistry
