@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
 
 
@@ -27,3 +28,29 @@ class ToolSpec:
 class ModelResponse:
     content: str | None
     tool_calls: list[ToolCall] = field(default_factory=list)
+
+
+class TerminationReason(StrEnum):
+    FINAL_ANSWER = "final_answer"
+    STEP_LIMIT = "step_limit"
+    TIMEOUT = "timeout"
+    BUDGET_EXHAUSTED = "budget_exhausted"
+    UNRECOVERABLE_ERROR = "unrecoverable_error"
+
+
+@dataclass(frozen=True)
+class TraceEntry:
+    step: int
+    tool_name: str | None
+    arguments: dict[str, Any] | None
+    result: str | None
+    is_error: bool
+    duration_s: float
+
+
+@dataclass(frozen=True)
+class AgentResult:
+    answer: str | None
+    termination: TerminationReason
+    trace: list[TraceEntry]
+    messages: list[dict[str, Any]]

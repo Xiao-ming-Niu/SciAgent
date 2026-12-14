@@ -6,7 +6,7 @@ SciAgent 是一个面向科研文献检索、Agent 任务规划、科学计算�
 
 项目目标是培养独立研发能力，而不仅仅是实现功能。
 
-当前阶段：S1 MiniAgent。阶段计划见 `docs/progress.md`。
+当前阶段：S1 已完成，下一阶段 S2 Agent 后端。阶段计划见 `docs/progress.md`。
 
 ## Engineering Principles
 

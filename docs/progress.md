@@ -5,7 +5,7 @@
 | 阶段 | 状态 | 门禁 | 完成日期 |
 | --- | --- | --- | --- |
 | S0 工程基线 | 已完成 | 环境检查、ruff、pytest、CI | 2026-12-07 |
-| S1 MiniAgent | 进行中 | Agent Loop 重写与 4 个场景测试 | — |
+| S1 MiniAgent | 已完成 | 5 个 Agent 场景测试与 CLI demo | 2026-12-14 |
 | S2 Agent 后端 | 未开始 | 422 校验与 SSE 顺序测试 | — |
 | S3 Basic RAG | 未开始 | 余弦单测与小语料排序 | — |
 | S4 Agentic RAG | 未开始 | 引用追溯与证据不足停止 | — |
@@ -22,3 +22,11 @@
 - `ruff check`：通过
 - `pytest`：3 passed
 - CI：尚未推送远端，推送后验证
+
+## S1 验证记录
+
+- 测试：21 passed, 1 skipped（live 测试默认跳过）
+- `ruff check` / `ruff format --check`：通过
+- 场景：T1 正常链路、T2 工具报错恢复、T3 非法参数、T4 步数上限、T5 超时
+- CLI：`examples/agent_cli.py` 可运行
+- tag `v0.1.0`：待 CI 与远端就绪

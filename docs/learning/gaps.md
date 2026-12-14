@@ -6,9 +6,14 @@
 ## 未补
 
 | 日期 | 模块 | 缺口 | 状态 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 
 ## 已补
 
 | 日期 | 模块 | 缺口 | 我的一句话解释 |
-|---|---|---|---|
+| --- | --- | --- | --- |
+| 2026-12-14 | S1 | messages 条数如何计算 | messages 条数 = 1 条 user + 每个工具回合的 assistant(tool_calls) 与 tool(observation) 各 1 条 + 最后 1 条 assistant；3 次工具调用即 1 + 3×2 + 1 = 8。 |
+| 2026-12-14 | S1 | str 模式下结构化结果如何保留 | 工具返回 dict/list 时由工具自己 `json.dumps` 成 JSON 字符串，Registry 的 `content` 始终是 `str`；需要结构的调用方再 `json.loads`。 |
+| 2026-12-14 | S1 | 空回答为何是 unrecoverable_error | `final_answer` 表示任务成功且给出了可用答案；`content` 为空说明模型既没回答也没要求工具，标成功会误导调用方，所以记为 `unrecoverable_error`。 |
+
+以上三条由助手根据本轮对话补充；请用自己的话复述一遍后再视为真正掌握。

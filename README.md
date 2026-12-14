@@ -6,8 +6,8 @@ SciAgent turns a research question into a traceable workflow: plan the task, ret
 literature evidence, design a numerical experiment, call validated scientific tools,
 verify the result, and generate a report with citations.
 
-> Status: early development. S0 (project foundation) is in progress. No benchmark
-> numbers are claimed yet.
+> Status: S0 and S1 are complete. S2 (FastAPI backend and task API) is next.
+> No benchmark numbers are claimed yet.
 
 ## Why this project
 
@@ -38,9 +38,9 @@ flowchart TD
 
 | Stage | Scope | Status |
 |---|---|---|
-| S0 | Project foundation, packaging, CI | In progress |
-| S1 | Native agent loop, tool registry, providers | Planned |
-| S2 | FastAPI backend and task API | Planned |
+| S0 | Project foundation, packaging, CI | Completed |
+| S1 | Native agent loop, tool registry, providers | Completed |
+| S2 | FastAPI backend and task API | Next |
 | S3 | Basic RAG and embeddings | Planned |
 | S4 | Agentic RAG, evidence, reranking | Planned |
 | S5 | LangGraph workflow and recovery | Planned |

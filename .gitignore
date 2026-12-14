@@ -22,6 +22,7 @@ data/artifacts/
 models/
 *.gguf
 *.safetensors
+answer.txt
 
 # Local and private material
 SciAgent_2.0_Python_Agent_Learning_Guide.md
